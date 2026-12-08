@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>機械点検｜試作デモ</title>
+<style>
+  :root{color-scheme:light;--ink:#112d26;--muted:#52655e;--green:#116149;--line:#d9e4de;--paper:#f2f6f2;--white:#fff;--alert:#922f29;font-family:"Yu Gothic UI","Hiragino Sans",Meiryo,system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--paper);font-size:15px;line-height:1.6}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button,select,summary{cursor:pointer}
+  :focus-visible{outline:3px solid #087e64;outline-offset:3px}
+  [hidden]{display:none!important}
+  .top{background:#102c24;color:#fff}
+  .top>div,.hero>div,.shell,.nav-inner{max-width:760px;margin:auto}
+  .top>div{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.045em}
+  .mark{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#b3e7cb;color:#102c24;font-weight:900}
+  .sandbox{color:#d5f1e2;background:#214539;padding:3px 9px;border:1px solid #527767;border-radius:30px;font-size:.74rem;white-space:nowrap}
+  .hero{background:#183a30;color:#fff;border-bottom:4px solid #85c7a6}
+  .hero>div{padding:23px 18px 25px}
+  h1,h2,h3,p{margin:0}
+  h1{font-size:clamp(1.55rem,6vw,2rem);line-height:1.25;letter-spacing:.025em}
+  .hero p{color:#dbede4;margin-top:8px;font-size:.89rem}
+  .shell{padding:16px 14px calc(94px + env(safe-area-inset-bottom))}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 3px 10px #15372908;min-width:0}
+  .card h2{font-size:1.05rem;line-height:1.45;margin-bottom:11px}
+  .card h3{font-size:.96rem;overflow-wrap:anywhere}
+  .muted,.meta{color:var(--muted);font-size:.84rem}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:9px}
+  .row>*{min-width:0}
+  .wrap{flex-wrap:wrap}
+  .fields,.choices{display:grid;gap:10px}
+  .choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  label.stack{display:grid;gap:4px;min-width:0;font-weight:700;font-size:.86rem}
+  select,input,textarea{width:100%;min-width:0;min-height:46px;border:1px solid #a9bdb3;border-radius:9px;background:#fff;padding:8px 10px;font-size:16px}
+  textarea{resize:vertical;min-height:78px}
+  input[type=date]{display:block;max-width:100%;appearance:none}
+  button{border:1px solid #a8c0b4;border-radius:10px;background:#fff;min-height:46px;padding:8px 12px;font-weight:750;line-height:1.4}
+  .choices button[aria-pressed=true]{border-color:#1b6d53;background:#e0f2e8;box-shadow:inset 0 0 0 1px #1b6d53}
+  button:active{filter:brightness(.94)}
+  button:disabled{opacity:.54;cursor:default}
+  .primary{background:#116149;border-color:#116149;color:#fff}
+  .full{width:100%}
+  .danger{color:var(--alert);border-color:#d9ada9}
+  .tag{display:inline-block;padding:2px 8px;border-radius:30px;background:#e7f3ec;color:#205d48;font-size:.75rem;font-weight:800;white-space:nowrap}
+  .tag.bad{background:#fbe8e6;color:var(--alert)}
+  .tag.neutral{background:#ecf0ee;color:#495a52}
+  .alert{border-radius:10px;background:#fbeae7;color:#73251f;padding:10px 12px;margin:10px 0;font-size:.88rem}
+  .notice{border-radius:10px;background:#e4f3eb;padding:10px 12px;margin-bottom:12px;overflow-wrap:anywhere}
+  .notice:empty{display:none}
+  .spaced>*+*{margin-top:10px}
+  .meter{height:6px;border-radius:10px;background:#e5ede8;overflow:hidden;margin:8px 0}
+  .meter div{background:#238060;height:100%;width:0}
+  fieldset{min-width:0;border:0;border-bottom:1px solid var(--line);padding:8px 0 12px;margin:12px 0 0}
+  legend{float:left;width:100%;margin-bottom:7px;padding:0;display:flex;gap:8px;font-weight:750;font-size:.91rem}
+  .item-no{color:#24634f;font-variant-numeric:tabular-nums}
+  .answer{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .answer label{position:relative}
+  .answer input{position:absolute;width:1px;height:1px;min-height:0;opacity:0}
+  .answer span{display:grid;place-items:center;min-height:44px;border:1px solid #b9ccc2;border-radius:8px;font-weight:700;font-size:.88rem;cursor:pointer}
+  .answer input:focus-visible+span{outline:3px solid #087e64;outline-offset:2px}
+  .answer input:checked+span{background:#dff1e8;border-color:#17694f;color:#145741;box-shadow:inset 0 0 0 1px #17694f}
+  .answer input[value="×"]:checked+span{background:#fbe8e6;border-color:#a8372f;color:#842d26;box-shadow:inset 0 0 0 1px #a8372f}
+  details summary{font-weight:800;min-height:36px;padding:5px 0}
+  details[open]>summary{margin-bottom:9px}
+  .record{text-align:left;width:100%;padding:12px;background:#fff;display:grid;gap:4px}
+  .record strong,.break{overflow-wrap:anywhere}
+  .record small{font-weight:500;color:var(--muted)}
+  .result-list{padding:0;margin:0;list-style:none}
+  .result-list li,.ledger-row{padding:9px 0;border-bottom:1px solid var(--line)}
+  .result-list li:last-child,.ledger-row:last-child{border-bottom:none}
+  .result-list .tag{align-self:start}
+  .snap{display:grid;grid-template-columns:5em minmax(0,1fr);gap:4px 10px;margin:0;font-size:.87rem}
+  .snap dt{color:var(--muted)}
+  .snap dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+  .nav{position:fixed;z-index:2;bottom:0;left:0;right:0;background:#fcfefc;border-top:1px solid #bdcec4;padding:7px 12px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -3px 15px #163c2212}
+  .nav-inner{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .nav button{border:0;background:transparent;color:#456257;min-height:50px;display:flex;gap:7px;align-items:center;justify-content:center;font-size:.9rem}
+  .nav button[aria-current=page]{background:#e0f1e7;color:#114b39}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .actions .primary{grid-column:auto}
+  @media(max-width:350px){.fields.two{grid-template-columns:1fr}.nav button{font-size:.8rem}.shell{padding-inline:10px}}
+</style>
+</head>
+<body>
+  <header class="top"><div><span class="brand"><span class="mark" aria-hidden="true">✓</span> 機械点検</span><span class="sandbox">架空データ専用デモ</span></div></header>
+  <div class="hero"><div><h1 id="title" tabindex="-1">点検入力</h1><p id="subtitle">架空の機械を選んで点検します。入力はこのブラウザに保存されます。</p></div></div>
+  <main class="shell" id="main"></main>
+  <nav class="nav" aria-label="画面の切り替え"><div class="nav-inner">
+    <button type="button" data-screen="entry" aria-current="page"><span aria-hidden="true">✓</span>点検入力</button>
+    <button type="button" data-screen="history"><span aria-hidden="true">≡</span>点検確認・履歴</button>
+  </div></nav>
+  <script>
+  'use strict';
+
+const schemas = {
+  "backhoe": {
+    "label": "バックホウ",
+    "version": "demo-2026-12-08/backhoe/1",
+    "items": [
+      {
+        "col": "H",
+        "title": "外観損傷、主材に亀裂ゆがみはないか"
+      },
+      {
+        "col": "I",
+        "title": "警報機、ライト、バックミラーは、正常か"
+      },
+      {
+        "col": "J",
+        "title": "オイルの量、汚れ、粘度、洩れはないか"
+      },
+      {
+        "col": "K",
+        "title": "冷却水の量、汚れ、洩れはないか"
+      },
+      {
+        "col": "L",
+        "title": "バッテリーの充、放の状況と、液の量はよいか"
+      },
+      {
+        "col": "M",
+        "title": "油漏れ、エアー漏れはないか"
+      },
+      {
+        "col": "N",
+        "title": "燃料装置、タンク等に燃料漏れがないか"
+      },
+      {
+        "col": "O",
+        "title": "各油圧ホースに損傷や漏洩はないか"
+      },
+      {
+        "col": "P",
+        "title": "計器類に異常はないか"
+      },
+      {
+        "col": "Q",
+        "title": "エンジンの始動具合、排気、異音、異臭はないか"
+      },
+      {
+        "col": "R",
+        "title": "操作レバーに異常はないか"
+      },
+      {
+        "col": "S",
+        "title": "ブーム、バケット等に異常はないか"
+      },
+      {
+        "col": "T",
+        "title": "クローラー、フレームに損傷、亀裂がないか"
+      },
+      {
+        "col": "U",
+        "title": "キャタピラの張り具合、損傷、亀裂がないか"
+      },
+      {
+        "col": "V",
+        "title": "各ロック装置は、正常に作動するか"
+      },
+      {
+        "col": "W",
+        "title": "特定自主検査ステッカーは、確認できるか"
+      },
+      {
+        "col": "X",
+        "title": "持ち込み許可確認済みか"
+      }
+    ]
+  },
+  "roller": {
+    "label": "ローラ",
+    "version": "demo-2026-12-08/roller/1",
+    "items": [
+      {
+        "col": "H",
+        "title": "エンジンの潤滑油(油量・漏れ）　冷却水(水量・水漏れ）"
+      },
+      {
+        "col": "I",
+        "title": "エンジンの計器(作動・損傷)"
+      },
+      {
+        "col": "J",
+        "title": "燃料漏れはないか"
+      },
+      {
+        "col": "K",
+        "title": "主クラッチ又は、トルクコンバーター(作動)"
+      },
+      {
+        "col": "L",
+        "title": "ブレーキー(効き）　ステアリング（作動・ハンドルの遊び）"
+      },
+      {
+        "col": "M",
+        "title": "機械装置の計器(作動)"
+      },
+      {
+        "col": "N",
+        "title": "タイヤ(摩耗・空気圧)"
+      },
+      {
+        "col": "O",
+        "title": "灯火装置(点灯・点滅）警報機(作動）"
+      },
+      {
+        "col": "P",
+        "title": "バックミラー・フロントミラー(方向・映り)"
+      },
+      {
+        "col": "Q",
+        "title": "持ち込み許可確認済みか"
+      }
+    ]
+  },
+  "dump": {
+    "label": "ダンプトラック",
+    "version": "demo-2026-12-08/dump/1",
+    "items": [
+      {
+        "col": "H",
+        "title": "外観の損傷・主材に亀裂ゆがみはないか"
+      },
+      {
+        "col": "I",
+        "title": "ライト・バックミラーは、正常か"
+      },
+      {
+        "col": "J",
+        "title": "オイルの量・汚れ・粘度・漏れはないか"
+      },
+      {
+        "col": "K",
+        "title": "冷却水の量・汚れ・漏れはないか"
+      },
+      {
+        "col": "L",
+        "title": "バッテリーの充､放の状況と、液の量はよいか"
+      },
+      {
+        "col": "M",
+        "title": "油漏れ、エアー漏れはないか"
+      },
+      {
+        "col": "N",
+        "title": "燃料装置、タンク等に燃料漏れはないか"
+      },
+      {
+        "col": "O",
+        "title": "ハンドルに遊び、ｶﾞﾀはないか"
+      },
+      {
+        "col": "P",
+        "title": "クッラチ、ブレーキの効きはよいか"
+      },
+      {
+        "col": "Q",
+        "title": "計器類に異常はないか"
+      },
+      {
+        "col": "R",
+        "title": "タイヤの、摩耗、損傷、空気圧はよいか"
+      },
+      {
+        "col": "S",
+        "title": "ライト、方向指示器、スットプは点灯するか"
+      }
+    ]
+  },
+  "crew": {
+    "label": "施工班車両",
+    "version": "demo-2026-12-08/crew/1",
+    "items": [
+      {
+        "col": "H",
+        "title": "オイルの量・汚れ・粘度・漏れはないか"
+      },
+      {
+        "col": "I",
+        "title": "冷却水の量・汚れ・漏れはないか"
+      },
+      {
+        "col": "J",
+        "title": "燃料装置、タンク等に燃料漏れはないか"
+      },
+      {
+        "col": "K",
+        "title": "クッラチ、ブレーキの効きはよいか"
+      },
+      {
+        "col": "L",
+        "title": "タイヤの、摩耗、損傷、空気圧はよいか"
+      },
+      {
+        "col": "M",
+        "title": "ライト、方向指示器、スットプは点灯するか"
+      }
+    ]
+  }
+};
+const people = [
+  { id: 'demo-a', name: '試作点検者 A' },
+  { id: 'demo-b', name: '試作点検者 B' },
+];
+const machines = [
+  { id: 'mock-bh-01', type: 'backhoe', name: '共通バックホウ', model: '架空BH-20', number: 'DEMO-BH-01', state: '稼働中' },
+  { id: 'mock-bh-02', type: 'backhoe', name: '共通バックホウ', model: '架空BH-20', number: 'DEMO-BH-02', state: '稼働中' },
+  { id: 'mock-ro-01', type: 'roller', name: 'デモローラ', model: '架空RO-10', number: 'DEMO-RO-01', state: '稼働中' },
+  { id: 'mock-du-01', type: 'dump', name: 'デモダンプ', model: '架空DU-40', number: 'DEMO-DU-01', state: '稼働中' },
+  { id: 'mock-cr-01', type: 'crew', name: 'デモ班車', model: '架空CR-01', number: 'DEMO-CR-01', state: '稼働中' },
+];
+const key = 'machine-inspection-prototype-v1';
+const dateTime = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Tokyo' });
+const dateKey = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Tokyo' });
+const main = document.querySelector('#main');
+const emptyFilters = { type: '', machine: '', date: '', person: '', result: '' };
+let filters = { ...emptyFilters };
+let draft = newDraft();
+let screen = 'entry';
+let stage = 'edit';
+let detailId = '';
+let manage = false;
+let rentalOpen = false;
+let notice = '';
+let busy = false;
+let events = readEvents();
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+function newId() {
+  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join('-');
+}
+function newDraft(values = {}) {
+  return { id: newId(), type: '', machine: '', person: '', results: {}, site: '', note: '', previous: '', reason: '', ...values };
+}
+function seedEvents() {
+  return machines.map((machine, index) => ({
+    id: 'sample-' + (index + 1), kind: 'saved', machine, person: people[index % 2],
+    at: new Date(Date.UTC(2026, 11, 8, index / 2 | 0, 31 - index, 0)).toISOString(),
+    schema: schemas[machine.type].version,
+    items: schemas[machine.type].items.map((item, i) => ({ ...item, value: index === 1 && i === 0 ? '×' : '〇' })),
+    site: index % 2 ? '架空現場 B' : '架空現場 A',
+    note: index === 1 ? 'デモ用の異常あり記録です。' : '',
+  }));
+}
+function readEvents() {
+  try {
+    return loadEvents();
+  } catch {
+    notice = 'このブラウザでローカル記録を読み込めません。保存設定をご確認ください。';
+    return seedEvents();
+  }
+}
+function loadEvents() {
+  const raw = localStorage.getItem(key);
+  return raw === null ? seedEvents() : JSON.parse(raw);
+}
+async function append(event) {
+  const commit = () => {
+    const latest = loadEvents();
+    if (latest.some(item => item.id === event.id)) return latest;
+    if (event.previous && (!latest.some(item => item.id === event.previous && item.kind === 'saved') ||
+        latest.some(item => item.previous === event.previous))) {
+      throw new Error('対象の記録は更新済みです。履歴を開き直してください。');
+    }
+    if (event.kind === 'rental' && allMachines(latest).some(machine => machine.number.toUpperCase() === event.machine.number.toUpperCase())) {
+      throw new Error('同じ管理番号が登録済みです。');
+    }
+    const next = [...latest, event];
+    localStorage.setItem(key, JSON.stringify(next));
+    return next;
+  };
+  events = navigator.locks ? await navigator.locks.request(key, commit) : commit();
+}
+function allMachines(source = events) {
+  return [...machines, ...source.filter(e => e.kind === 'rental').map(e => e.machine)];
+}
+function available(machine) {
+  const today = dateKey.format(new Date());
+  return !machine.from || (machine.from <= today && today <= machine.to);
+}
+function status(record) {
+  const later = events.find(e => e.previous === record.id);
+  if (later?.kind === 'cancelled') return '取消済み';
+  if (later?.kind === 'saved') return '訂正済み';
+  return record.items.some(item => item.value === '×') ? '異常あり' : '異常なし';
+}
+function tag(label) {
+  const tone = ['異常あり', '×'].includes(label) ? 'bad' : ['取消済み', '訂正済み', '期間外'].includes(label) ? 'neutral' : '';
+  return `<span class="tag ${tone}">${esc(label)}</span>`;
+}
+function options(entries, selected, first) {
+  return `<option value="">${esc(first)}</option>` + entries.map(([value, label]) =>
+    `<option value="${esc(value)}"${selected === value ? ' selected' : ''}>${esc(label)}</option>`).join('');
+}
+function machineOptions(candidates, selected, first) {
+  return options(candidates.map(m => [m.id, `${m.name} ／ ${m.number}`]), selected, first);
+}
+const typeOptions = () => Object.entries(schemas).map(([id, schema]) => [id, schema.label]);
+const peopleOptions = () => people.map(p => [p.id, p.name]);
+
+function navigate(to) {
+  screen = to;
+  if (to === 'history') detailId = '';
+  render();
+  document.querySelector('#title').focus();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-screen]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.screen)));
+window.addEventListener('storage', e => {
+  if (e.key === key) {
+    events = readEvents();
+    if (screen === 'history' && !rentalOpen && !document.activeElement?.closest('form')) render();
+  }
+});
+
+function render() {
+  const history = screen === 'history';
+  for (const button of document.querySelectorAll('[data-screen]')) {
+    if (button.dataset.screen === screen) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  document.querySelector('#title').textContent = history ? '点検確認・履歴' : '点検入力';
+  document.querySelector('#subtitle').textContent = history ? '全機種の点検記録を検索し、項目ごとの結果を確認します。' : '架空の機械を選んで点検します。入力はこのブラウザに保存されます。';
+  main.innerHTML = `<div id="notice" class="notice" role="status">${esc(notice)}</div>` +
+    (history ? (detailId ? renderDetail() : renderHistory()) : (stage === 'review' ? renderReview() : renderEntry()));
+  if (history) bindHistory();
+  else if (stage === 'review') bindReview();
+  else bindEntry();
+}
+function message(text) {
+  notice = text;
+  document.querySelector('#notice').textContent = text;
+  window.scrollTo(0, 0);
+}
+function renderEntry() {
+  const chosen = allMachines().find(m => m.id === draft.machine);
+  const schema = schemas[draft.type];
+  const records = allMachines().filter(m => m.type === draft.type && (available(m) || m.id === draft.machine));
+  const items = chosen ? schema.items : [];
+  return `<form id="entry-form">
+    <section class="card">
+      <h2>${draft.previous ? '記録の訂正' : '機種・機械を選ぶ'}</h2>
+      <div class="fields">
+        <div class="choices" role="group" aria-label="機種">${typeOptions().map(([id, label]) =>
+          `<button type="button" data-type="${id}" aria-pressed="${draft.type === id}" ${draft.previous ? 'disabled' : ''}>${label}</button>`).join('')}</div>
+        <label class="stack">機械<select name="machine" required ${draft.type && !draft.previous ? '' : 'disabled'}>${machineOptions(records, draft.machine, '機械を選択')}</select></label>
+        ${chosen ? `<p class="meta">${esc(chosen.model)} ・ ${esc(chosen.number)} ・ ${tag(available(chosen) ? chosen.state : '期間外')}</p>` : ''}
+        <label class="stack">${draft.previous ? '訂正者' : '点検者'}<select name="person" required>${options(peopleOptions(), draft.person, '点検者を選択')}</select></label>
+        ${draft.previous ? `<label class="stack">訂正理由<input name="reason" maxlength="240" required value="${esc(draft.reason)}"></label>` : ''}
+      </div>
+    </section>
+    ${items.length ? `<section class="card">
+      <div class="row"><h2>点検項目</h2><span id="progress" class="tag" aria-live="polite"></span></div>
+      <div class="meter" aria-hidden="true"><div id="meter-fill"></div></div>
+      <p class="muted">各項目で点検結果を選んでください。</p>
+      ${items.map((item, index) => `<fieldset><legend><span class="item-no">${String(index + 1).padStart(2, '0')}</span><span>${esc(item.title)}</span></legend>
+        <div class="answer">${[['〇', '異常なし'], ['×', '異常あり']].map(([value, label]) =>
+          `<label><input type="radio" required name="item-${item.col}" value="${value}" ${draft.results[item.col] === value ? 'checked' : ''}><span>${value} ${label}</span></label>`).join('')}</div></fieldset>`).join('')}
+    </section>
+    <section class="card spaced"><h2>現場名・備考</h2>
+      <label class="stack">現場名<select name="site" required>${options([['架空現場 A', '架空現場 A'], ['架空現場 B', '架空現場 B']], draft.site, '架空現場を選択')}</select></label>
+      <label class="stack">備考<textarea name="note" maxlength="500" placeholder="架空の内容を入力">${esc(draft.note)}</textarea></label>
+      <div id="warning" class="alert" hidden>異常ありの項目があります。実際の点検では社内の報告手順に従ってください。</div>
+    </section>
+    <div class="spaced"><button class="primary full" type="submit">入力内容を確認</button>${draft.previous ? '<button class="full" type="button" id="abandon">訂正をやめる</button>' : ''}</div>` :
+    '<p class="card muted">機械を選ぶと、機種別の点検項目が表示されます。</p>'}
+  </form>`;
+}
+function bindEntry() {
+  const form = document.querySelector('#entry-form');
+  const chosen = allMachines().find(m => m.id === draft.machine);
+  function progress() {
+    if (!chosen) return;
+    const total = schemas[chosen.type].items.length;
+    const completed = Object.keys(draft.results).length;
+    document.querySelector('#progress').textContent = `${completed} / ${total} 項目`;
+    document.querySelector('#meter-fill').style.width = `${100 * completed / total}%`;
+    document.querySelector('#warning').hidden = !Object.values(draft.results).includes('×');
+  }
+  form.querySelectorAll('[data-type]').forEach(button => button.addEventListener('click', () => {
+    if (draft.type === button.dataset.type) return;
+    draft = newDraft({ type: button.dataset.type, person: draft.person });
+    notice = '';
+    render();
+    document.querySelector('[name=machine]').focus();
+  }));
+  form.addEventListener('input', ({ target }) => {
+    if (target.name.startsWith('item-')) {
+      draft.results[target.name.slice(5)] = target.value;
+      progress();
+    } else if (['person', 'site', 'note', 'reason'].includes(target.name)) {
+      draft[target.name] = target.value;
+    }
+  });
+  form.elements.machine.addEventListener('change', ({ target }) => {
+    draft = newDraft({ type: draft.type, machine: target.value, person: draft.person });
+    notice = '';
+    render();
+    document.querySelector(draft.person ? '[name=machine]' : '[name=person]').focus();
+  });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!chosen) return;
+    if (draft.previous && !draft.reason.trim()) return message('訂正理由を入力してください。');
+    stage = 'review';
+    showTop();
+  });
+  document.querySelector('#abandon')?.addEventListener('click', () => {
+    draft = newDraft();
+    navigate('history');
+  });
+  progress();
+}
+function snapshot() {
+  const machine = allMachines().find(m => m.id === draft.machine);
+  const schema = schemas[machine.type];
+  const original = events.find(e => e.id === draft.previous);
+  const editor = people.find(p => p.id === draft.person);
+  return {
+    id: draft.id, kind: 'saved', machine, person: original?.person ?? editor,
+    at: original?.at ?? new Date().toISOString(),
+    schema: schema.version,
+    items: schema.items.map(item => ({ ...item, value: draft.results[item.col] })),
+    site: draft.site, note: draft.note.trim(), previous: draft.previous, reason: draft.reason.trim(),
+    ...(original ? { editor, editedAt: new Date().toISOString() } : {}),
+  };
+}
+function fieldsHtml(data) {
+  return `<dl class="snap">${data.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd>`).join('')}</dl>`;
+}
+function resultList(items) {
+  return `<ol class="result-list">${items.map((item, i) =>
+    `<li class="row"><span class="break"><span class="item-no">${String(i + 1).padStart(2, '0')}</span> ${esc(item.title)}</span>${tag(item.value)}</li>`).join('')}</ol>`;
+}
+function renderReview() {
+  const record = snapshot();
+  return `<section class="card spaced">
+    <div class="row"><h2>保存前の確認</h2>${tag(status(record))}</div>
+    ${fieldsHtml([['機種', schemas[record.machine.type].label], ['機械', record.machine.name], ['管理番号', record.machine.number],
+      ['点検者', record.person.name], ['現場名', record.site], ['備考', record.note],
+      ...(record.editor ? [['訂正者', record.editor.name], ['訂正理由', record.reason]] : [])])}
+    ${status(record) === '異常あり' ? '<p class="alert">異常ありの項目を確認してください。実際の点検では社内の報告手順に従ってください。</p>' : ''}
+  </section>
+  <section class="card"><h2>結果一覧</h2>${resultList(record.items)}</section>
+  <div class="actions"><button id="back-edit">入力に戻る</button><button class="primary" id="save">${record.previous ? '訂正を保存' : '点検を保存'}</button></div>`;
+}
+function showTop() {
+  render();
+  document.querySelector('#title').focus();
+  window.scrollTo(0, 0);
+}
+async function saveAction(button, event, done) {
+  if (busy) return;
+  busy = true;
+  button.disabled = true;
+  try {
+    await append(event);
+    done();
+  } catch (error) {
+    const expected = error.message?.startsWith('対象の記録') || error.message?.startsWith('同じ管理番号');
+    message(expected ? error.message : '記録を保存できません。ブラウザの保存設定や空き容量をご確認ください。');
+    button.disabled = false;
+  } finally {
+    busy = false;
+  }
+}
+function bindReview() {
+  document.querySelector('#back-edit').addEventListener('click', () => {
+    stage = 'edit';
+    showTop();
+  });
+  document.querySelector('#save').addEventListener('click', e => {
+    const event = snapshot();
+    void saveAction(e.currentTarget, event, () => {
+      notice = event.previous ? '訂正を保存しました。' : '点検を保存しました。';
+      draft = newDraft();
+      stage = 'edit';
+      filters = { ...emptyFilters };
+      screen = 'history';
+      detailId = event.id;
+      showTop();
+    });
+  });
+}
+function renderHistory() {
+  const records = events.filter(record => record.kind === 'saved');
+  const filtered = records.filter(record =>
+    (!filters.type || filters.type === record.machine.type) &&
+    (!filters.machine || filters.machine === record.machine.id) &&
+    (!filters.date || filters.date === dateKey.format(new Date(record.at))) &&
+    (!filters.person || filters.person === record.person.id) &&
+    (!filters.result || filters.result === status(record))
+  ).sort((a, b) => (b.editedAt || b.at).localeCompare(a.editedAt || a.at));
+  const candidates = allMachines().filter(m => !filters.type || m.type === filters.type);
+  return `<section class="card">
+    <h2>絞り込み</h2>
+    <form id="filters" class="fields">
+      <div class="fields two">
+        <label class="stack">機種<select name="type">${options(typeOptions(), filters.type, '全機種')}</select></label>
+        <label class="stack">点検日（日本時間）<input type="date" name="date" value="${esc(filters.date)}"></label>
+      </div>
+      <label class="stack">機械<select name="machine">${machineOptions(candidates, filters.machine, 'すべての機械')}</select></label>
+      <div class="fields two">
+        <label class="stack">点検者<select name="person">${options(peopleOptions(), filters.person, 'すべての点検者')}</select></label>
+        <label class="stack">結果<select name="result">${options(['異常なし', '異常あり', '訂正済み', '取消済み'].map(s => [s, s]), filters.result, 'すべての結果')}</select></label>
+      </div>
+      <div class="actions"><button id="clear-filters" type="button">条件をクリア</button><button class="primary" type="submit">絞り込む</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <div class="row"><h2>点検記録</h2><span class="tag">${filtered.length} 件</span></div>
+    <div id="records" class="spaced">${filtered.length ? filtered.map(record =>
+      `<button class="record" data-record="${esc(record.id)}" type="button">
+        <span class="row wrap"><small>${esc(dateTime.format(new Date(record.at)))}</small>${tag(status(record))}</span>
+        <strong>${esc(record.machine.name)}</strong>
+        <small>${esc(schemas[record.machine.type].label)} ・ ${esc(record.machine.number)} ・ ${esc(record.person.name)}</small>
+      </button>`).join('') : '<p class="muted">条件に一致する点検記録はありません。</p>'}</div>
+  </section>
+  <details class="card" id="ledger" ${rentalOpen ? 'open' : ''}>
+    <summary>全機種の機械台帳（${allMachines().length} 台）</summary>
+    ${typeOptions().map(([id, label]) => `<section class="ledger-row"><h3>${label}</h3>${allMachines().filter(m => m.type === id).map(m =>
+      `<div class="ledger-row">
+        <div class="row"><strong class="break">${esc(m.name)}</strong>${tag(available(m) ? m.state : '期間外')}</div>
+        <p class="meta break">${esc(m.number)} ／ ${esc(m.model)} ／ ID ${esc(m.id)}</p>
+        ${m.from ? `<p class="meta">${m.from} ～ ${m.to}</p>` : ''}
+      </div>`).join('')}</section>`).join('')}
+    ${manage ? (rentalOpen ? renderRental() : '<button class="full" id="rental-open" type="button">レンタル機械を追加</button>') : ''}
+  </details>
+  <button type="button" class="full" id="manage" aria-pressed="${manage}">${manage ? '試作の管理操作を終了' : '試作の管理操作を有効にする'}</button>`;
+}
+function renderRental() {
+  return `<form id="rental-form" class="spaced">
+    <h3>架空のレンタル機械</h3>
+    <label class="stack">機種<select name="type" required>${options(typeOptions(), '', '機種を選択')}</select></label>
+    <label class="stack">表示名<input name="machineName" required maxlength="50" placeholder="例：デモレンタル"></label>
+    <label class="stack">型式<input name="model" required maxlength="30" placeholder="例：架空RO-11"></label>
+    <label class="stack">管理番号<input name="number" required maxlength="30" placeholder="例：DEMO-RENTAL-01"></label>
+    <div class="fields two">
+      <label class="stack">開始日<input type="date" name="from" required></label>
+      <label class="stack">終了日<input type="date" name="to" required></label>
+    </div>
+    <div class="actions"><button id="rental-close" type="button">閉じる</button><button class="primary" type="submit">台帳に追加</button></div>
+  </form>`;
+}
+function renderDetail() {
+  const record = events.find(e => e.id === detailId && e.kind === 'saved');
+  if (!record) return '<button id="all-records" class="full">履歴一覧に戻る</button>';
+  const successor = events.find(e => e.previous === record.id);
+  const active = !successor;
+  return `<section class="card spaced">
+    <div class="row wrap"><button type="button" id="all-records">‹ 履歴一覧</button>${tag(status(record))}</div>
+    <h2 class="break">${esc(record.machine.name)}</h2>
+    ${fieldsHtml([['点検日時', dateTime.format(new Date(record.at)) + '（日本時間）'], ['点検者', `${record.person.name} ／ ${record.person.id}`],
+      ['機種', schemas[record.machine.type].label], ['管理番号', record.machine.number], ['機械ID', record.machine.id],
+      ['型式', record.machine.model], ['現場名', record.site], ['備考', record.note], ['点検項目の版', record.schema],
+      ['点検ID', record.id]])}
+    ${record.previous ? `<div class="notice">${fieldsHtml([['訂正日時', dateTime.format(new Date(record.editedAt))], ['訂正者', record.editor.name], ['訂正理由', record.reason]])}</div>
+    <button class="full" type="button" data-record="${esc(record.previous)}">訂正前の記録を開く</button>` : ''}
+    ${successor?.kind === 'saved' ? `<button class="full" type="button" data-record="${esc(successor.id)}">訂正後の記録を開く</button>` : ''}
+    ${successor?.kind === 'cancelled' ? `<div class="alert">${fieldsHtml([['取消日時', dateTime.format(new Date(successor.at))], ['取消者', successor.person.name], ['取消理由', successor.reason]])}</div>` : ''}
+  </section>
+  <section class="card"><h2>点検項目と結果（${record.items.length} 件）</h2>${resultList(record.items)}</section>
+  ${active && manage ? `<section class="card spaced">
+    <h2>試作の管理操作</h2><button type="button" class="full" id="revise">結果を訂正する</button>
+    <details><summary>記録の取消</summary>
+      <form id="cancel-form" class="spaced">
+        <label class="stack">取消者<select name="person" required>${options(peopleOptions(), '', '取消者を選択')}</select></label>
+        <label class="stack">取消理由<input required name="reason" maxlength="240"></label>
+        <button class="full danger" type="submit">理由を記録して取り消す</button>
+      </form>
+    </details>
+  </section>` : ''}
+  <button class="full" type="button" id="to-list">履歴一覧に戻る</button>`;
+}
+function bindHistory() {
+  for (const button of main.querySelectorAll('[data-record]')) {
+    button.addEventListener('click', () => {
+      detailId = button.dataset.record;
+      notice = '';
+      showTop();
+    });
+  }
+  for (const button of main.querySelectorAll('#all-records, #to-list')) {
+    button.addEventListener('click', () => {
+      detailId = '';
+      notice = '';
+      showTop();
+    });
+  }
+  const filterForm = document.querySelector('#filters');
+  filterForm?.elements.type.addEventListener('change', () => {
+    const selected = filterForm.elements.type.value;
+    const candidates = allMachines().filter(m => !selected || m.type === selected);
+    filterForm.elements.machine.innerHTML = machineOptions(candidates, '', 'すべての機械');
+  });
+  filterForm?.addEventListener('submit', e => {
+    e.preventDefault();
+    filters = Object.fromEntries(new FormData(filterForm));
+    render();
+    document.querySelector('#records').scrollIntoView({ block: 'center' });
+  });
+  document.querySelector('#clear-filters')?.addEventListener('click', () => {
+    filters = { ...emptyFilters };
+    render();
+    document.querySelector('#clear-filters').focus();
+  });
+  document.querySelector('#manage')?.addEventListener('click', () => {
+    const wasOpen = document.querySelector('#ledger').open;
+    manage = !manage;
+    rentalOpen = false;
+    render();
+    document.querySelector('#ledger').open = wasOpen;
+    document.querySelector('#manage').focus();
+  });
+  document.querySelector('#rental-open')?.addEventListener('click', () => {
+    rentalOpen = true;
+    render();
+    document.querySelector('#rental-form select').focus();
+  });
+  document.querySelector('#rental-close')?.addEventListener('click', () => {
+    rentalOpen = false;
+    render();
+    document.querySelector('#ledger').open = true;
+    document.querySelector('#rental-open').focus();
+  });
+  document.querySelector('#rental-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const values = Object.fromEntries(new FormData(e.currentTarget));
+    const id = newId();
+    const machine = {
+      id, type: values.type, name: values.machineName.trim(), model: values.model.trim(), number: values.number.trim(),
+      from: values.from, to: values.to, state: 'レンタル中',
+    };
+    if (machine.to < machine.from) return message('終了日は開始日以降にしてください。');
+    if (!machine.name || !machine.model || !machine.number) return message('表示名・型式・管理番号を入力してください。');
+    void saveAction(e.submitter, { id, kind: 'rental', machine }, () => {
+      rentalOpen = false;
+      notice = '架空のレンタル機械を台帳に追加しました。';
+      render();
+      document.querySelector('#ledger').open = true;
+      window.scrollTo(0, 0);
+    });
+  });
+  document.querySelector('#revise')?.addEventListener('click', () => {
+    const record = events.find(e => e.id === detailId);
+    draft = newDraft({
+      previous: record.id, type: record.machine.type, machine: record.machine.id, site: record.site, note: record.note,
+      results: Object.fromEntries(record.items.map(item => [item.col, item.value])),
+    });
+    stage = 'edit';
+    notice = '';
+    navigate('entry');
+  });
+  const cancelForm = document.querySelector('#cancel-form');
+  const cancelId = newId();
+  cancelForm?.addEventListener('submit', e => {
+    e.preventDefault();
+    const reason = cancelForm.elements.reason.value.trim();
+    if (!reason) return message('取消理由を入力してください。');
+    const person = people.find(p => p.id === cancelForm.elements.person.value);
+    void saveAction(e.submitter, { id: cancelId, kind: 'cancelled', previous: detailId, reason, person, at: new Date().toISOString() }, () => {
+      notice = '取消理由と元の点検記録を保存しました。';
+      showTop();
+    });
+  });
+}
+render();
+
+  </script>
+</body>
+</html>
